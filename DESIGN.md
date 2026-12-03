@@ -19,13 +19,13 @@ Ce document est la référence unique pour l'apparence de l'app. Respecte-le à 
 | Texte secondaire | #6B665C | Légendes, aides, icônes (assez foncé pour se lire en petit) |
 | Traits fins | #E3DDD1 | Séparateurs et contours |
 | Traits des champs | #CFC8BA | Soulignement des champs de saisie, traits entre les lignes d'une liste |
-| Accent | #7B3F3A | Bouton « + », numéros (style magazine) ; boutons principaux de la connexion et des paramètres |
+| Accent | #7B3F3A | Bouton « + », numéros (style magazine), logo ; jamais sur les boutons ni les états |
 | Étiquette | #8A6A45 | Petite étiquette au-dessus des titres d'écran |
 | Alerte (à valider) | #A32D2D | Suppression et réinitialisation |
 
-Un seul bouton plein par écran. Style magazine (ajout, modification) : gris très foncé #2B2926, texte crème #F6F2EA en capitales espacées, pleine largeur, 52 px de haut, coins 2 px ; liens soulignés en texte principal. Connexion et paramètres gardent pour l'instant le bouton plein accent (texte #F6F2EA).
+Un seul bouton plein par écran, sur tous les écrans (ajout, modification, paramètres, connexion, inscription) : gris très foncé #2B2926, texte crème #F6F2EA en capitales espacées, pleine largeur, 52 px de haut, coins 2 px. Boutons secondaires à contour fin en texte principal ; liens soulignés en texte principal.
 
-Ces valeurs sont aussi celles du thème central (`src/theme/index.ts`), utilisé par l'accueil, le détail, la modification, les paramètres et la connexion : aucun écran ne garde l'ancien fond blanc #FAFAFA ni l'accent doré. Tous les boutons sont rectangulaires, coins de 2 px (aucune pilule).
+Ces valeurs sont aussi celles du thème central (`src/theme/index.ts`), utilisé par tous les écrans : aucun écran ne garde l'ancien fond blanc #FAFAFA ni l'accent doré. Tous les boutons sont rectangulaires, coins de 2 px (aucune pilule).
 
 ## Logo
 
@@ -72,23 +72,23 @@ C'est un écran à part entière : l'accueil n'est pas chargé derrière. Durée
 
 ## Écrans
 
-### 1. Première ouverture
+### 1. Première ouverture (inscription)
 
-Affiché une seule fois, tant qu'aucun accès n'a été créé.
+Affiché une seule fois, tant qu'aucun accès n'a été créé (`src/app/register.tsx`). Même présentation que la connexion.
 
-- Bandeau visuel en haut, titre « Bienvenue ».
-- Phrase : « Choisissez vos identifiants. Ils restent sur ce téléphone. »
-- Champs : Identifiant, Mot de passe (avec œil pour afficher), Confirmer le mot de passe.
-- Bouton « Créer mon accès ».
-- Avertissement : il n'y a aucune récupération possible, à noter avec soin.
+- « X-GALLERY » (petites capitales, texte secondaire), titre « Créer votre compte » (Medium 40 px), phrase : « Votre compte est stocké uniquement sur votre téléphone. Aucune donnée n'est envoyée sur Internet. » (15 px, texte secondaire).
+- Sous un filet de 2 px, champs soulignés : Nom d'utilisateur, Mot de passe (4 caractères minimum, masqué), Confirmer le mot de passe.
+- « Les deux mots de passe ne correspondent pas. » en couleur Alerte si besoin.
+- Bouton principal « Créer le compte » (grisé tant que le formulaire n'est pas valide).
 
 ### 2. Connexion
 
-- Bandeau visuel en haut, titre « X-Gallery ».
-- Champs : Identifiant, Mot de passe (avec œil).
-- Bouton « Se connecter ».
-- « Utiliser l'empreinte » une fois l'accès créé, si le téléphone le permet.
-- Lien discret en bas « Réinitialiser l'accès » : demande une confirmation claire, car cela **efface toute la collection**.
+Écran `src/app/login.tsx`, sans en-tête ni barre d'onglets, contenu centré dans la hauteur, marges de 20 px. Composants communs du style magazine (`src/components/add/ui.tsx`).
+
+- « X-GALLERY » (petites capitales, texte secondaire), titre « Bienvenue » (Medium 40 px), phrase « Connectez-vous pour accéder à votre collection. » (15 px, texte secondaire).
+- Sous un filet de 2 px, champs soulignés : Nom d'utilisateur, Mot de passe (masqué).
+- Bouton principal « Se connecter », gris très foncé (grisé tant qu'un champ est vide).
+- Prévu mais pas encore présent dans l'app : logo (bordeaux), « Utiliser l'empreinte » si le téléphone le permet, lien discret « Réinitialiser l'accès » (confirmation claire, car cela **efface toute la collection**).
 
 ### 3. Accueil
 
@@ -120,7 +120,7 @@ Barre en bas des écrans principaux, avec deux onglets : « Collection » (l'acc
 
 ### En-tête des pages intérieures (style magazine)
 
-Détail, Toutes les œuvres, page artiste, ajout et modification (`src/components/magazine/MagazineHeader.tsx`) : 56 px sous la zone sûre, trait fin texte principal en bas. Flèche Feather `arrow-left` (20 px, texte principal) à gauche (croix `x` sur le sommaire de l'ajout), rubrique au centre en capitales (11 px, lettres espacées de 2,4 px), action facultative à droite (icône 18 px). Zones tactiles 48 px. Marges de 20 px, rubriques avec filet de 2 px (styles communs `src/components/magazine/styles.ts`).
+Détail, Toutes les œuvres, page artiste, ajout, modification et paramètres (`src/components/magazine/MagazineHeader.tsx`) : 56 px sous la zone sûre, trait fin texte principal en bas. Flèche Feather `arrow-left` (20 px, texte principal) à gauche (croix `x` sur le sommaire de l'ajout), rubrique au centre en capitales (11 px, lettres espacées de 2,4 px), action facultative à droite (icône 18 px). Zones tactiles 48 px. Marges de 20 px, rubriques avec filet de 2 px (styles communs `src/components/magazine/styles.ts`).
 
 ### 3 bis. Toutes les œuvres (les archives)
 
@@ -231,14 +231,18 @@ Composants communs (`src/components/add/ui.tsx`) : champs soulignés (trait #CFC
 
 ### 6. Paramètres
 
-En-tête : titre « Paramètres » (jamais le nom technique de l'écran).
+Style magazine (`src/app/settings.tsx`) : en-tête magazine, rubrique « PARAMÈTRES », flèche de retour ; titre « Paramètres » (Medium 40 px, jamais le nom technique de l'écran) ; marges de 20 px. Quatre rubriques à filet de 2 px : « INTELLIGENCE ARTIFICIELLE », « UTILISATION DE L'IA AUJOURD'HUI », « SAUVEGARDE », « COMPTE ». Aucune couleur d'accent sur cet écran.
+
+- Intelligence artificielle : texte d'introduction (15 px, texte secondaire) ; champ souligné « CLÉ API GEMINI » (masqué, mention « Clé enregistrée » à droite du libellé) ; « MODÈLE GEMINI » : aide 12 px puis liste de choix soulignée (trait #CFC8BA) ; bouton principal « Enregistrer la clé » ; boutons à contour fin « Tester la clé » et « Tester tous les modèles », avec l'aide 12 px dessous.
+- Sauvegarde : phrase d'introduction, boutons à contour fin « Exporter la sauvegarde » et « Importer une sauvegarde ».
+- Compte : lien souligné « Se déconnecter » (avec confirmation), puis la note sur la clé (12 px, texte secondaire).
 
 Contenu à définir ensemble. Ne crée rien dans cet écran sans ma validation.
 
 Contenu actuel :
 
 - **Intelligence artificielle** : clé Gemini (champ masqué, stockage sécurisé), choix du modèle, « Enregistrer la clé », « Tester la clé ». Modèles proposés : uniquement des modèles gratuits qui lisent les images — Gemini 3.5 Flash-Lite (recommandé, par défaut), 3.1 Flash-Lite, 3.6 Flash, 3.8 Flash. Le test essaie seulement le modèle choisi (même s'il a été mis de côté après une panne) et affiche la cause d'un échec et l'action à faire. « Tester tous les modèles » (même style) fait une demande très courte par modèle et affiche une ligne par modèle. Le texte d'introduction rappelle qu'en offre gratuite, Google peut utiliser les photos envoyées.
-  - **Utilisation de l'IA aujourd'hui** : une ligne par modèle (nom, « 12 / 500 aujourd'hui », état en 12 px : « Disponible » en texte secondaire, sinon en accent avec l'heure de retour : pause courte, quota du jour atteint, surchargé, indisponible avec votre clé), séparée par un trait fin. En dessous : dernier modèle utilisé et heure de remise à zéro (minuit en Californie, à l'heure du téléphone). Ces chiffres viennent du compteur de l'app, sans appel à Google ; ils sont relus à chaque retour sur l'écran.
+  - **Utilisation de l'IA aujourd'hui** : une ligne par modèle (nom en Medium 15 px, « 12 / 500 aujourd'hui », état en 12 px : « Disponible » en texte secondaire, sinon en texte principal avec l'heure de retour : pause courte, quota du jour atteint, surchargé, indisponible avec votre clé), séparée par un trait fin. En dessous : dernier modèle utilisé et heure de remise à zéro (minuit en Californie, à l'heure du téléphone). Ces chiffres viennent du compteur de l'app, sans appel à Google ; ils sont relus à chaque retour sur l'écran.
 - **Sauvegarde et restauration** : exporter, importer.
 - **Se déconnecter**.
 
