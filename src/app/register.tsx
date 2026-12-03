@@ -1,21 +1,23 @@
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import {
   Alert,
   Keyboard,
   KeyboardAvoidingView,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableWithoutFeedback,
   View,
 } from 'react-native';
-import { colors, fonts, spacing, radius } from '@/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors, fonts } from '@/theme';
+import { SIDE, magazine } from '@/components/magazine/styles';
+import { Field, Intro, PrimaryButton, ScreenTitle } from '@/components/add/ui';
 import { registerUser } from '@/auth/auth';
 
 export default function RegisterScreen() {
+  const insets = useSafeAreaInsets();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -41,84 +43,66 @@ export default function RegisterScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior="padding"
-    >
-      <ScrollView
-        style={styles.flex}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-        <View>
-        <Text style={styles.title}>Créer votre compte</Text>
-        <Text style={styles.hint}>
-          Votre compte est stocké uniquement sur votre téléphone. Aucune donnée
-          n’est envoyée sur Internet.
-        </Text>
-
-        <View style={styles.fieldGroup}>
-          <Text style={styles.label}>Nom d’utilisateur</Text>
-          <TextInput
-            style={styles.input}
-            value={username}
-            onChangeText={setUsername}
-            placeholder="Ex. amatriceArt"
-            placeholderTextColor={colors.textSecondary}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-        </View>
-
-        <View style={styles.fieldGroup}>
-          <Text style={styles.label}>Mot de passe (4 caractères minimum)</Text>
-          <TextInput
-            style={styles.input}
-            value={password}
-            onChangeText={setPassword}
-            placeholder="••••••"
-            placeholderTextColor={colors.textSecondary}
-            secureTextEntry
-          />
-        </View>
-
-        <View style={styles.fieldGroup}>
-          <Text style={styles.label}>Confirmer le mot de passe</Text>
-          <TextInput
-            style={styles.input}
-            value={confirmPassword}
-            onChangeText={setConfirmPassword}
-            placeholder="••••••"
-            placeholderTextColor={colors.textSecondary}
-            secureTextEntry
-          />
-        </View>
-
-        {password !== confirmPassword && confirmPassword.length > 0 ? (
-          <Text style={styles.errorText}>
-            Les deux mots de passe ne correspondent pas.
-          </Text>
-        ) : null}
-
-        <Pressable
-          style={({ pressed }) => [
-            styles.submitButton,
-            !canSubmit && styles.submitDisabled,
-            pressed && canSubmit && styles.buttonPressed,
-          ]}
-          onPress={handleRegister}
-          disabled={!canSubmit}
+    <>
+      <Stack.Screen options={{ headerShown: false }} />
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={[styles.content, { paddingTop: insets.top + 24 }]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.submitText}>
-            {saving ? 'Création…' : 'Créer le compte'}
-          </Text>
-        </Pressable>
-        </View>
-        </TouchableWithoutFeedback>
-      </ScrollView>
-    </KeyboardAvoidingView>
+          <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+            <View>
+              <Text style={magazine.kicker}>X-GALLERY</Text>
+              <ScreenTitle>Créer votre compte</ScreenTitle>
+              <Intro>
+                Votre compte est stocké uniquement sur votre téléphone. Aucune donnée n’est envoyée sur Internet.
+              </Intro>
+
+              <View style={styles.form}>
+                <Field
+                  label="Nom d’utilisateur"
+                  value={username}
+                  onChangeText={setUsername}
+                  placeholder="Ex. amatriceArt"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+                <Field
+                  label="Mot de passe (4 caractères minimum)"
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder="••••••"
+                  secureTextEntry
+                />
+                <Field
+                  label="Confirmer le mot de passe"
+                  value={confirmPassword}
+                  onChangeText={setConfirmPassword}
+                  placeholder="••••••"
+                  secureTextEntry
+                />
+
+                {password !== confirmPassword && confirmPassword.length > 0 ? (
+                  <Text style={styles.errorText}>
+                    Les deux mots de passe ne correspondent pas.
+                  </Text>
+                ) : null}
+
+                <View style={styles.buttonTop}>
+                  <PrimaryButton
+                    label={saving ? 'Création…' : 'Créer le compte'}
+                    onPress={handleRegister}
+                    disabled={!canSubmit}
+                  />
+                </View>
+              </View>
+            </View>
+          </TouchableWithoutFeedback>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </>
   );
 }
 
@@ -130,67 +114,22 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: spacing.lg,
+    paddingHorizontal: SIDE,
     paddingBottom: 180,
   },
-  title: {
-    fontFamily: fonts.titleBold,
-    fontSize: 26,
-    color: colors.textPrimary,
-    textAlign: 'center',
-    marginBottom: spacing.sm,
+  form: {
+    marginTop: 32,
+    paddingTop: 24,
+    borderTopWidth: 2,
+    borderTopColor: colors.textPrimary,
   },
-  hint: {
-    fontFamily: fonts.regular,
-    fontSize: 14,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    lineHeight: 21,
-    marginBottom: spacing.xl,
-  },
-  fieldGroup: {
-    marginBottom: spacing.md,
-  },
-  label: {
-    fontFamily: fonts.semibold,
-    fontSize: 14,
-    color: colors.textPrimary,
-    marginBottom: spacing.sm,
-  },
-  input: {
-    backgroundColor: colors.inputBackground,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: colors.textPrimary,
-    fontFamily: fonts.regular,
+  buttonTop: {
+    marginTop: 8,
   },
   errorText: {
     fontFamily: fonts.regular,
     fontSize: 13,
     color: colors.danger,
-    marginBottom: spacing.md,
-  },
-  submitButton: {
-    backgroundColor: colors.accent,
-    paddingVertical: 15,
-    borderRadius: 2,
-    alignItems: 'center',
-    marginTop: spacing.md,
-  },
-  submitDisabled: {
-    opacity: 0.5,
-  },
-  submitText: {
-    fontFamily: fonts.semibold,
-    fontSize: 16,
-    color: colors.onAccent,
-  },
-  buttonPressed: {
-    opacity: 0.85,
+    marginBottom: 16,
   },
 });
-
