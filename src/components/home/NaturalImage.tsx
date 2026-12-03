@@ -17,17 +17,18 @@ type Props = {
 
 // Image affichée avec ses vraies proportions (largeur / hauteur), sans recadrage ni fond autour.
 export default function NaturalImage({ uri, width, maxHeight, align = 'left' }: Props) {
-  // Proportions lues sur le fichier ; carré tant qu'elles ne sont pas connues.
-  const [aspect, setAspect] = useState<number | null>(null);
+  // Proportions lues sur le fichier, avec l'adresse de l'image à laquelle elles
+  // correspondent ; carré tant qu'elles ne sont pas connues pour l'image affichée.
+  const [measured, setMeasured] = useState<{ uri: string; aspect: number } | null>(null);
+  const aspect = measured && measured.uri === uri ? measured.aspect : null;
 
   useEffect(() => {
-    setAspect(null);
     if (!uri) return;
     let active = true;
     Image.getSize(
       uri,
       (w: number, h: number) => {
-        if (active && w > 0 && h > 0) setAspect(w / h);
+        if (active && w > 0 && h > 0) setMeasured({ uri, aspect: w / h });
       },
       () => {
         // Taille illisible : on garde le format carré.
