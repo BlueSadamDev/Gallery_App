@@ -28,7 +28,7 @@ Application Android de galerie photos créée avec **Expo** (React Native + Type
   - `detail/[id].tsx`, `edit/[id].tsx` : détail et édition d'une photo
   - `artworks.tsx` : toutes les œuvres ; `artist/[name].tsx` : page d'un artiste
   - `login.tsx`, `register.tsx`, `settings.tsx` : authentification et réglages
-- `src/components/` : composants réutilisables (`home/` et `magazine/` pour l'accueil et les pages magazine, `gallery/` pour la Galerie vivante, `add/` pour les écrans d'ajout et de modification ; `Carousel.tsx` n'est plus utilisé depuis l'accueil magazine)
+- `src/components/` : composants réutilisables (`home/` et `magazine/` pour l'accueil et les pages magazine, `gallery/` pour la Galerie vivante, `add/` pour les éléments communs du style magazine : ajout, modification, paramètres, connexion ; `Carousel.tsx` n'est plus utilisé depuis l'accueil magazine)
 - `src/services/` : position approximative et météo (Galerie vivante) ; `artworkSearch/` : recherche d'œuvres (Wikidata, vérification artiste/année)
 - `src/services/ai/` : point d'entrée unique de tous les appels à l'IA (fournisseur Gemini, classement des erreurs et messages)
 - `tests/ia/` : tests automatiques de la couche IA, avec des réponses de Google simulées (aucun appel réel)
