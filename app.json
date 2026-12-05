@@ -45,6 +45,7 @@
         }
       ],
       "expo-sharing",
+      "./plugins/with-mlkit-ocr-model.js",
       "expo-secure-store",
       "expo-status-bar",
       [

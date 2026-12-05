@@ -1,7 +1,7 @@
 // Fiche d'une œuvre avant enregistrement : petite image, rubriques « LA FICHE » et « EN PLUS »,
 // bouton principal en bas. Le bloc image est aussi utilisé par l'écran de modification.
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { fonts } from '@/theme';
@@ -39,6 +39,8 @@ type Props = {
   descriptionState: 'idle' | 'loading' | 'ai';
   onRegenerate?: () => void;
   onClearDescription?: () => void;
+  // Bloc facultatif sous l'image (fiche remplie par la lecture du cartel).
+  topExtra?: ReactNode;
 };
 
 function imageKey(image: SheetImage): string {
@@ -129,6 +131,7 @@ export function ArtworkSheet(props: Props) {
   return (
     <View>
       <ImageBlock image={image} choices={choices} disabled={saving} />
+      {props.topExtra}
 
       <Rubric label="LA FICHE">
         <Field label="Titre *" value={form.title} onChangeText={(v) => onChange('title', v)} />
