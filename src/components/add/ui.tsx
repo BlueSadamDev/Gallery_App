@@ -103,10 +103,24 @@ type FieldProps = {
   placeholder?: string;
   multiline?: boolean;
   hint?: string; // mention discrète à droite du libellé (ex. « À vérifier »)
+  // Options de saisie (clé, identifiant, mot de passe masqué).
+  secureTextEntry?: boolean;
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  autoCorrect?: boolean;
 };
 
 // Champ souligné, nom en capitales 11 px au-dessus.
-export function Field({ label, value, onChangeText, placeholder, multiline, hint }: FieldProps) {
+export function Field({
+  label,
+  value,
+  onChangeText,
+  placeholder,
+  multiline,
+  hint,
+  secureTextEntry,
+  autoCapitalize,
+  autoCorrect,
+}: FieldProps) {
   return (
     <View style={styles.field}>
       <View style={styles.fieldHeader}>
@@ -122,6 +136,9 @@ export function Field({ label, value, onChangeText, placeholder, multiline, hint
         multiline={multiline}
         textAlignVertical={multiline ? 'top' : 'center'}
         accessibilityLabel={label}
+        secureTextEntry={secureTextEntry}
+        autoCapitalize={autoCapitalize}
+        autoCorrect={autoCorrect}
       />
     </View>
   );

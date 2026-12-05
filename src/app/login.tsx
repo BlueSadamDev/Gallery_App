@@ -1,21 +1,23 @@
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import {
   Alert,
   Keyboard,
   KeyboardAvoidingView,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableWithoutFeedback,
   View,
 } from 'react-native';
-import { colors, fonts, spacing, radius } from '@/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors } from '@/theme';
+import { SIDE, magazine } from '@/components/magazine/styles';
+import { Field, Intro, PrimaryButton, ScreenTitle } from '@/components/add/ui';
 import { loginUser } from '@/auth/auth';
 
 export default function LoginScreen() {
+  const insets = useSafeAreaInsets();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [saving, setSaving] = useState(false);
@@ -41,65 +43,50 @@ export default function LoginScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior="padding"
-    >
-      <ScrollView
-        style={styles.flex}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-        <View>
-        <Text style={styles.title}>Bienvenue</Text>
-        <Text style={styles.hint}>
-          Connectez-vous pour accéder à votre collection.
-        </Text>
-
-        <View style={styles.fieldGroup}>
-          <Text style={styles.label}>Nom d’utilisateur</Text>
-          <TextInput
-            style={styles.input}
-            value={username}
-            onChangeText={setUsername}
-            placeholder="Votre nom d’utilisateur"
-            placeholderTextColor={colors.textSecondary}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-        </View>
-
-        <View style={styles.fieldGroup}>
-          <Text style={styles.label}>Mot de passe</Text>
-          <TextInput
-            style={styles.input}
-            value={password}
-            onChangeText={setPassword}
-            placeholder="Votre mot de passe"
-            placeholderTextColor={colors.textSecondary}
-            secureTextEntry
-          />
-        </View>
-
-        <Pressable
-          style={({ pressed }) => [
-            styles.submitButton,
-            !canSubmit && styles.submitDisabled,
-            pressed && canSubmit && styles.buttonPressed,
-          ]}
-          onPress={handleLogin}
-          disabled={!canSubmit}
+    <>
+      <Stack.Screen options={{ headerShown: false }} />
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={[styles.content, { paddingTop: insets.top + 24 }]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.submitText}>
-            {saving ? 'Connexion…' : 'Se connecter'}
-          </Text>
-        </Pressable>
-        </View>
-        </TouchableWithoutFeedback>
-      </ScrollView>
-    </KeyboardAvoidingView>
+          <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+            <View>
+              <Text style={magazine.kicker}>X-GALLERY</Text>
+              <ScreenTitle>Bienvenue</ScreenTitle>
+              <Intro>Connectez-vous pour accéder à votre collection.</Intro>
+
+              <View style={styles.form}>
+                <Field
+                  label="Nom d’utilisateur"
+                  value={username}
+                  onChangeText={setUsername}
+                  placeholder="Votre nom d’utilisateur"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+                <Field
+                  label="Mot de passe"
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder="Votre mot de passe"
+                  secureTextEntry
+                />
+                <View style={styles.buttonTop}>
+                  <PrimaryButton
+                    label={saving ? 'Connexion…' : 'Se connecter'}
+                    onPress={handleLogin}
+                    disabled={!canSubmit}
+                  />
+                </View>
+              </View>
+            </View>
+          </TouchableWithoutFeedback>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </>
   );
 }
 
@@ -111,60 +98,16 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: spacing.lg,
+    paddingHorizontal: SIDE,
     paddingBottom: 180,
   },
-  title: {
-    fontFamily: fonts.titleBold,
-    fontSize: 26,
-    color: colors.textPrimary,
-    textAlign: 'center',
-    marginBottom: spacing.sm,
+  form: {
+    marginTop: 32,
+    paddingTop: 24,
+    borderTopWidth: 2,
+    borderTopColor: colors.textPrimary,
   },
-  hint: {
-    fontFamily: fonts.regular,
-    fontSize: 14,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    lineHeight: 21,
-    marginBottom: spacing.xl,
-  },
-  fieldGroup: {
-    marginBottom: spacing.md,
-  },
-  label: {
-    fontFamily: fonts.semibold,
-    fontSize: 14,
-    color: colors.textPrimary,
-    marginBottom: spacing.sm,
-  },
-  input: {
-    backgroundColor: colors.inputBackground,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: colors.textPrimary,
-    fontFamily: fonts.regular,
-  },
-  submitButton: {
-    backgroundColor: colors.accent,
-    paddingVertical: 15,
-    borderRadius: 2,
-    alignItems: 'center',
-    marginTop: spacing.md,
-  },
-  submitDisabled: {
-    opacity: 0.5,
-  },
-  submitText: {
-    fontFamily: fonts.semibold,
-    fontSize: 16,
-    color: colors.onAccent,
-  },
-  buttonPressed: {
-    opacity: 0.85,
+  buttonTop: {
+    marginTop: 8,
   },
 });

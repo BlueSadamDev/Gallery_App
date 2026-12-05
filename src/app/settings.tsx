@@ -1,18 +1,26 @@
 import { Picker } from '@react-native-picker/picker';
-import { router, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
-import { colors, fonts, spacing, radius } from '@/theme';
+import { colors, fonts } from '@/theme';
+import MagazineHeader from '@/components/magazine/MagazineHeader';
+import { SIDE } from '@/components/magazine/styles';
+import {
+  Field,
+  LinkButton,
+  PrimaryButton,
+  Rubric,
+  ScreenTitle,
+  SecondaryButton,
+} from '@/components/add/ui';
 import {
   getGeminiApiKey,
   getGeminiModel,
@@ -193,182 +201,136 @@ export default function SettingsScreen() {
     }
   }
 
-
-
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView
+    <>
+      <Stack.Screen options={{ headerShown: false }} />
+      <MagazineHeader label="PARAMÈTRES" />
+
+      <KeyboardAvoidingView
         style={styles.flex}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <Text style={styles.sectionTitle}>Intelligence artificielle</Text>
-        <Text style={styles.sectionHint}>
-          Pour identifier automatiquement une œuvre à partir d’une photo,
-          saisissez votre clé API Google Gemini. {GOOGLE_FREE_TIER_NOTICE}
-        </Text>
-
-        <View style={styles.fieldGroup}>
-          <Text style={styles.label}>Clé API Gemini</Text>
-          <TextInput
-            style={styles.input}
-            value={apiKey}
-            onChangeText={setApiKey}
-            placeholder="AIzaSy…"
-            placeholderTextColor={colors.textSecondary}
-            autoCapitalize="none"
-            autoCorrect={false}
-            secureTextEntry
-          />
-          {hasSavedKey ? (
-            <Text style={styles.statusText}>✔ Clé enregistrée</Text>
-          ) : null}
-        </View>
-
-        <View style={styles.fieldGroup}>
-          <Text style={styles.label}>Modèle Gemini</Text>
-          <Text style={styles.fieldHint}>
-            Choisissez le modèle autorisé par votre clé. En cas d’échec,
-            essayez Gemini 3.5 Flash-Lite ou Gemini 3.1 Flash-Lite.
-          </Text>
-          <View style={styles.pickerWrapper}>
-            <Picker
-              selectedValue={model}
-              onValueChange={(value) => setModel(String(value))}
-              dropdownIconColor={colors.textSecondary}
-              style={styles.picker}
-            >
-              {GEMINI_MODELS.map((item) => (
-                <Picker.Item
-                  key={item.value}
-                  label={item.label}
-                  value={item.value}
-                  color={colors.textPrimary}
-                />
-              ))}
-            </Picker>
-          </View>
-        </View>
-
-        <Pressable
-          style={({ pressed }) => [
-            styles.saveButton,
-            pressed && styles.buttonPressed,
-          ]}
-          onPress={handleSave}
-          disabled={saving}
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.saveButtonText}>
-            {saving ? 'Enregistrement…' : 'Enregistrer la clé'}
-          </Text>
-        </Pressable>
+          <ScreenTitle>Paramètres</ScreenTitle>
 
-        <Pressable
-          style={({ pressed }) => [
-            styles.testButton,
-            pressed && styles.buttonPressed,
-          ]}
-          onPress={handleTest}
-          disabled={saving}
-        >
-          <Text style={styles.testButtonText}>Tester la clé</Text>
-        </Pressable>
+          <Rubric label="INTELLIGENCE ARTIFICIELLE">
+            <Text style={styles.sectionHint}>
+              Pour identifier automatiquement une œuvre à partir d’une photo,
+              saisissez votre clé API Google Gemini. {GOOGLE_FREE_TIER_NOTICE}
+            </Text>
 
-        <Pressable
-          style={({ pressed }) => [
-            styles.testButton,
-            pressed && styles.buttonPressed,
-          ]}
-          onPress={handleTestAll}
-          disabled={saving}
-        >
-          <Text style={styles.testButtonText}>
-            {testingAll ? 'Test en cours…' : 'Tester tous les modèles'}
-          </Text>
-        </Pressable>
-        <Text style={styles.fieldHint}>
-          Une demande très courte par modèle, comptée dans le quota du jour.
-        </Text>
+            <Field
+              label="Clé API Gemini"
+              value={apiKey}
+              onChangeText={setApiKey}
+              placeholder="AIzaSy…"
+              autoCapitalize="none"
+              autoCorrect={false}
+              secureTextEntry
+              hint={hasSavedKey ? 'Clé enregistrée' : undefined}
+            />
 
-        <View style={styles.usageBlock}>
-          <Text style={styles.label}>Utilisation de l’IA aujourd’hui</Text>
-          {usage ? (
-            <>
-              {usage.models.map((item) => (
-                <View key={item.model} style={styles.usageRow}>
-                  <View style={styles.usageHead}>
-                    <Text style={styles.usageModel}>{modelLabel(item.model)}</Text>
-                    <Text style={styles.usageCount}>{usageCountText(item)}</Text>
-                  </View>
-                  <Text
-                    style={[styles.usageState, item.state !== 'disponible' && styles.usageStateAlert]}
-                  >
-                    {usageStateText(item)}
-                  </Text>
-                </View>
-              ))}
+            <View style={styles.fieldGroup}>
+              <Text style={styles.label}>MODÈLE GEMINI</Text>
               <Text style={styles.fieldHint}>
-                {usage.lastUsed
-                  ? `Dernier modèle utilisé : ${modelLabel(usage.lastUsed.model)}, à ${formatHour(usage.lastUsed.at)}. `
-                  : ''}
-                Les compteurs reviennent à zéro chaque jour à {formatHour(usage.resetAt)} (minuit
-                en Californie). Ce sont les demandes comptées par l’app sur ce téléphone. Si un
-                modèle ne répond pas, l’app passe au suivant.
+                Choisissez le modèle autorisé par votre clé. En cas d’échec,
+                essayez Gemini 3.5 Flash-Lite ou Gemini 3.1 Flash-Lite.
               </Text>
-            </>
-          ) : (
-            <Text style={styles.fieldHint}>Compteurs indisponibles pour le moment.</Text>
-          )}
-        </View>
+              <View style={styles.pickerWrapper}>
+                <Picker
+                  selectedValue={model}
+                  onValueChange={(value) => setModel(String(value))}
+                  dropdownIconColor={colors.textSecondary}
+                  style={styles.picker}
+                >
+                  {GEMINI_MODELS.map((item) => (
+                    <Picker.Item
+                      key={item.value}
+                      label={item.label}
+                      value={item.value}
+                      color={colors.textPrimary}
+                    />
+                  ))}
+                </Picker>
+              </View>
+            </View>
 
-        <Text style={styles.sectionTitle}>Sauvegarde et restauration</Text>
-        <Text style={styles.sectionHint}>
-          Exportez votre collection dans un fichier pour la conserver ailleurs,
-          ou importez une sauvegarde précédente.
-        </Text>
+            <PrimaryButton
+              label={saving ? 'Enregistrement…' : 'Enregistrer la clé'}
+              onPress={handleSave}
+              disabled={saving}
+            />
+            <View style={styles.buttonGap} />
+            <SecondaryButton label="Tester la clé" onPress={handleTest} disabled={saving} />
+            <View style={styles.buttonGap} />
+            <SecondaryButton
+              label={testingAll ? 'Test en cours…' : 'Tester tous les modèles'}
+              onPress={handleTestAll}
+              disabled={saving}
+            />
+            <Text style={[styles.fieldHint, styles.hintAfterButton]}>
+              Une demande très courte par modèle, comptée dans le quota du jour.
+            </Text>
+          </Rubric>
 
-        <Pressable
-          style={({ pressed }) => [
-            styles.backupButton,
-            pressed && styles.buttonPressed,
-          ]}
-          onPress={handleExport}
-        >
-          <Text style={styles.backupButtonText}>Exporter la sauvegarde</Text>
-        </Pressable>
+          <Rubric label="UTILISATION DE L’IA AUJOURD’HUI">
+            {usage ? (
+              <>
+                {usage.models.map((item) => (
+                  <View key={item.model} style={styles.usageRow}>
+                    <View style={styles.usageHead}>
+                      <Text style={styles.usageModel}>{modelLabel(item.model)}</Text>
+                      <Text style={styles.usageCount}>{usageCountText(item)}</Text>
+                    </View>
+                    <Text
+                      style={[
+                        styles.usageState,
+                        item.state !== 'disponible' && styles.usageStateAlert,
+                      ]}
+                    >
+                      {usageStateText(item)}
+                    </Text>
+                  </View>
+                ))}
+                <Text style={[styles.fieldHint, styles.hintAfterButton]}>
+                  {usage.lastUsed
+                    ? `Dernier modèle utilisé : ${modelLabel(usage.lastUsed.model)}, à ${formatHour(usage.lastUsed.at)}. `
+                    : ''}
+                  Les compteurs reviennent à zéro chaque jour à {formatHour(usage.resetAt)} (minuit
+                  en Californie). Ce sont les demandes comptées par l’app sur ce téléphone. Si un
+                  modèle ne répond pas, l’app passe au suivant.
+                </Text>
+              </>
+            ) : (
+              <Text style={styles.fieldHint}>Compteurs indisponibles pour le moment.</Text>
+            )}
+          </Rubric>
 
-        <Pressable
-          style={({ pressed }) => [
-            styles.backupButton,
-            pressed && styles.buttonPressed,
-          ]}
-          onPress={handleImport}
-        >
-          <Text style={styles.backupButtonText}>Importer une sauvegarde</Text>
-        </Pressable>
+          <Rubric label="SAUVEGARDE">
+            <Text style={styles.sectionHint}>
+              Exportez votre collection dans un fichier pour la conserver ailleurs,
+              ou importez une sauvegarde précédente.
+            </Text>
+            <SecondaryButton label="Exporter la sauvegarde" onPress={handleExport} />
+            <View style={styles.buttonGap} />
+            <SecondaryButton label="Importer une sauvegarde" onPress={handleImport} />
+          </Rubric>
 
-
-        <Pressable
-          style={({ pressed }) => [
-            styles.logoutButton,
-            pressed && styles.buttonPressed,
-          ]}
-          onPress={handleLogout}
-        >
-          <Text style={styles.logoutButtonText}>Se déconnecter</Text>
-        </Pressable>
-
-
-        <Text style={styles.privacyNote}>
-          Votre clé est stockée de manière sécurisée sur votre téléphone et
-          n’est jamais partagée ni incluse dans les sauvegardes.
-        </Text>
-      </ScrollView>
-    </KeyboardAvoidingView>
+          <Rubric label="COMPTE">
+            <LinkButton label="Se déconnecter" onPress={handleLogout} align="left" />
+            <Text style={styles.privacyNote}>
+              Votre clé est stockée de manière sécurisée sur votre téléphone et
+              n’est jamais partagée ni incluse dans les sauvegardes.
+            </Text>
+          </Rubric>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </>
   );
 }
 
@@ -378,111 +340,66 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   content: {
-    padding: spacing.lg,
-    paddingBottom: spacing.xl,
-  },
-  sectionTitle: {
-    fontFamily: fonts.titleBold,
-    fontSize: 22,
-    color: colors.textPrimary,
-    marginBottom: spacing.sm,
+    flexGrow: 1,
+    paddingHorizontal: SIDE,
+    paddingTop: 8,
+    paddingBottom: 120,
   },
   sectionHint: {
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: 15,
+    lineHeight: 22,
     color: colors.textSecondary,
-    lineHeight: 21,
-    marginBottom: spacing.lg,
+    marginBottom: 24,
   },
   fieldGroup: {
-    marginBottom: spacing.lg,
+    marginBottom: 24,
+  },
+  label: {
+    fontFamily: fonts.regular,
+    fontSize: 11,
+    letterSpacing: 2.4,
+    color: colors.textSecondary,
+    marginBottom: 4,
   },
   fieldHint: {
     fontFamily: fonts.regular,
     fontSize: 12,
-    color: colors.textSecondary,
     lineHeight: 18,
-    marginBottom: spacing.sm,
+    color: colors.textSecondary,
   },
-  label: {
-    fontFamily: fonts.semibold,
-    fontSize: 14,
-    color: colors.textPrimary,
-    marginBottom: spacing.sm,
+  hintAfterButton: {
+    marginTop: 12,
   },
-  input: {
-    backgroundColor: colors.inputBackground,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: colors.textPrimary,
-    fontFamily: fonts.regular,
-  },
-  statusText: {
-    fontFamily: fonts.medium,
-    fontSize: 13,
-    color: colors.accent,
-    marginTop: spacing.sm,
-  },
+  // Liste des modèles : même trait souligné que les champs.
   pickerWrapper: {
-    backgroundColor: colors.inputBackground,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
     minHeight: 48,
     justifyContent: 'center',
-    overflow: 'hidden',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.divider,
   },
   picker: {
     color: colors.textPrimary,
     minHeight: 48,
+    marginHorizontal: -8,
   },
-  saveButton: {
-    backgroundColor: colors.accent,
-    paddingVertical: 14,
-    borderRadius: 2,
-    alignItems: 'center',
-  },
-  saveButtonText: {
-    fontFamily: fonts.semibold,
-    fontSize: 16,
-    color: colors.onAccent,
-  },
-  testButton: {
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.accent,
-    paddingVertical: 14,
-    borderRadius: 2,
-    alignItems: 'center',
-    marginTop: spacing.md,
-  },
-  testButtonText: {
-    fontFamily: fonts.semibold,
-    fontSize: 16,
-    color: colors.accent,
-  },
-  usageBlock: {
-    marginTop: spacing.lg,
-    marginBottom: spacing.lg,
+  buttonGap: {
+    height: 12,
   },
   usageRow: {
-    paddingVertical: spacing.sm,
+    paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    borderBottomColor: colors.divider,
   },
   usageHead: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: 8,
   },
   usageModel: {
     flex: 1,
-    fontFamily: fonts.regular,
-    fontSize: 14,
+    fontFamily: fonts.medium,
+    fontSize: 15,
     color: colors.textPrimary,
   },
   usageCount: {
@@ -496,51 +413,15 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: 2,
   },
+  // État à surveiller (pause, quota atteint…) : texte principal, sans accent.
   usageStateAlert: {
-    color: colors.accent,
+    color: colors.textPrimary,
   },
   privacyNote: {
     fontFamily: fonts.regular,
     fontSize: 12,
-    color: colors.textSecondary,
     lineHeight: 18,
-    marginTop: spacing.xl,
-    textAlign: 'center',
-  },
-
-  backupButton: {
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.accent,
-    paddingVertical: 13,
-    borderRadius: 2,
-    alignItems: 'center',
-    marginTop: spacing.md,
-  },
-  backupButtonText: {
-    fontFamily: fonts.semibold,
-    fontSize: 15,
-    color: colors.accent,
-  },
-
-
-  logoutButton: {
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.danger,
-    paddingVertical: 14,
-    borderRadius: 2,
-    alignItems: 'center',
-    marginTop: spacing.lg,
-  },
-  logoutButtonText: {
-    fontFamily: fonts.semibold,
-    fontSize: 16,
-    color: colors.danger,
-  },
-
-  buttonPressed: {
-    opacity: 0.85,
+    color: colors.textSecondary,
+    marginTop: 8,
   },
 });
-
