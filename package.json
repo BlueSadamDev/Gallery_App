@@ -50,7 +50,8 @@
     "lint": "expo lint",
     "test:recherche": "node --import ./tests/recherche/chargeur.ts tests/recherche/lancer.ts",
     "test:ia": "node --import ./tests/recherche/chargeur.ts --test \"tests/ia/*.test.ts\"",
-    "test:accueil": "node --import ./tests/recherche/chargeur.ts --test \"tests/accueil/*.test.ts\""
+    "test:accueil": "node --import ./tests/recherche/chargeur.ts --test \"tests/accueil/*.test.ts\"",
+    "test:cartel": "node --import ./tests/recherche/chargeur.ts --test \"tests/cartel/*.test.ts\""
   },
   "private": true
 }
