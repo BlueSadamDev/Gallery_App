@@ -41,6 +41,12 @@ import { Intro, palette, ScreenTitle } from '@/components/add/ui';
 import { SearchForm } from '@/components/add/SearchForm';
 import { ProposalList } from '@/components/add/ProposalList';
 import { ArtworkSheet, type SheetForm, type SheetImage } from '@/components/add/ArtworkSheet';
+import { CartelPanel } from '@/components/add/CartelPanel';
+import { formatVisitDate } from '@/services/cartel/date';
+import { splitCartelWithAi } from '@/services/cartel/ia';
+import { isLocalReadingAvailable, readCartelText } from '@/services/cartel/lecture';
+import { hasUsefulText, parseCartel, type CartelFields } from '@/services/cartel/parse';
+import { describeDifferences, planCompletion } from '@/services/artworkSearch/complete';
 
 // Étapes de l'écran d'ajout.
 // choice : sommaire (trois façons d'ajouter) ; photo : ma photo et identification ; search : formulaire ;
@@ -155,6 +161,14 @@ export default function AddScreen() {
   const [identifying, setIdentifying] = useState(false);
   // Texte lu sur la photo (cartel, plaque, inscription) : une lecture, jamais un titre.
   const [readText, setReadText] = useState<string | null>(null);
+  // Cartel lu sur le téléphone : aucun texte utile → « Cartel illisible ».
+  const [cartelUnreadable, setCartelUnreadable] = useState(false);
+  // Renseigné quand la fiche vient de la lecture du cartel (texte lu gardé pour « Demander à l'IA »).
+  const [cartelRead, setCartelRead] = useState<{ text: string; artistUnknown: boolean } | null>(null);
+  const [onlineBusy, setOnlineBusy] = useState(false);
+  const [askingAi, setAskingAi] = useState(false);
+  const [panelMessage, setPanelMessage] = useState<string | null>(null);
+  const [panelChoices, setPanelChoices] = useState<Proposal[] | null>(null);
 
   // Recherche
   const [query, setQuery] = useState({ title: '', artist: '', year: '' });
@@ -187,7 +201,7 @@ export default function AddScreen() {
 
   // ----- Navigation interne (bouton retour d'Android) -----
   const goBack = useCallback((): boolean => {
-    if (saving || identifying) return true;
+    if (saving || identifying || onlineBusy || askingAi) return true;
     if (phase === 'sheet') {
       setPhase(sheetFrom);
       return true;
@@ -201,7 +215,7 @@ export default function AddScreen() {
       return true;
     }
     return false; // écran de choix : on quitte l'écran d'ajout
-  }, [phase, sheetFrom, resultsFrom, saving, identifying]);
+  }, [phase, sheetFrom, resultsFrom, saving, identifying, onlineBusy, askingAi]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', goBack);
@@ -326,6 +340,7 @@ export default function AddScreen() {
     setDescriptionState('idle');
     selectedIdRef.current = null;
     setSelected(null);
+    setCartelRead(null);
     // Depuis le sommaire (« Saisir à la main ») : fiche vierge, sans photo.
     const fromSummary = from === 'choice';
     setForm(
@@ -350,6 +365,7 @@ export default function AddScreen() {
   }
 
   function openProposal(proposal: Proposal) {
+    setCartelRead(null);
     selectedIdRef.current = proposal.id;
     setSelected(proposal);
     setForm({
@@ -461,6 +477,7 @@ export default function AddScreen() {
     if (!uri) return;
     setPhotoUri(uri);
     setCartelUri(null);
+    setCartelUnreadable(false);
     setReadText(null);
     setMessage(null);
     setManualOffered(false);
@@ -480,17 +497,194 @@ export default function AddScreen() {
   async function handleTakeCartel() {
     try {
       const uri = await takeTemporaryPhoto();
-      if (uri) setCartelUri(uri);
+      if (uri) {
+        setCartelUri(uri);
+        setCartelUnreadable(false);
+      }
     } catch {
       Alert.alert('Cartel', 'Impossible d’ouvrir l’appareil photo.');
+    }
+  }
+
+  // Cartel photographié : lecture sur le téléphone, sans IA, sans internet, sans Wikidata.
+  // Renvoie vrai si la lecture a fait son travail (fiche ouverte ou « Cartel illisible »),
+  // faux si elle est indisponible (Expo Go, échec) : on revient alors au flux par IA.
+  async function identifyFromCartel(uri: string): Promise<boolean> {
+    setIdentifying(true);
+    setMessage(null);
+    setReadText(null);
+    setCartelUnreadable(false);
+    try {
+      const blocks = await readCartelText(uri);
+      if (blocks === null) return false;
+      const fields = parseCartel(blocks);
+      if (!hasUsefulText(fields)) {
+        setCartelUnreadable(true);
+        return true;
+      }
+      openFromCartel(fields, blocks.join('\n'));
+      return true;
+    } finally {
+      setIdentifying(false);
+    }
+  }
+
+  // Fiche préremplie avec les champs lus. « Vue le » reçoit la date du jour.
+  // Rien n'est enregistré sans « Enregistrer ».
+  function openFromCartel(fields: CartelFields, text: string) {
+    descriptionRequestRef.current++;
+    setDescriptionState('idle');
+    selectedIdRef.current = null;
+    setSelected(null);
+    setForm({
+      ...EMPTY_FORM,
+      title: fields.title,
+      artist: fields.artist,
+      year: fields.year,
+      technique: fields.technique,
+      description: fields.description,
+      visitDate: formatVisitDate(new Date()),
+    });
+    setImageFiles([]);
+    setImageIndex(0);
+    setSheetImage(photoUri ? { kind: 'local', uri: photoUri } : null);
+    setCartelRead({ text, artistUnknown: fields.artistUnknown });
+    setPanelMessage(null);
+    setPanelChoices(null);
+    setSheetFrom('photo');
+    setPhase('sheet');
+  }
+
+  // « Compléter en ligne » : recherche Wikidata, sur appui seulement. Elle ne remplit que
+  // les champs encore vides : ce que le cartel a donné n'est jamais remplacé.
+  async function handleCompleteOnline() {
+    const title = form.title.trim();
+    if (!title || onlineBusy) {
+      if (!title) setPanelMessage('Ajoutez d’abord un titre, puis relancez.');
+      return;
+    }
+    if (offline) {
+      setPanelMessage('Vous êtes hors ligne. Vérifiez votre connexion.');
+      return;
+    }
+    setOnlineBusy(true);
+    setPanelMessage(null);
+    setPanelChoices(null);
+    try {
+      const artist = form.artist.trim();
+      const year = form.year.trim();
+      let result = await findProposals({ title, artist, year });
+      if (result.proposals.length === 0 && (artist || year)) result = await findProposals({ title });
+      if (result.proposals.length === 0) {
+        setPanelMessage('Aucune œuvre trouvée pour ce titre. Votre fiche reste telle que le cartel la donne.');
+      } else if (result.tooManyHomonyms && !artist && !year) {
+        setPanelMessage('Ce titre correspond à de nombreuses œuvres. Ajoutez l’artiste ou l’année, puis relancez.');
+      } else if (result.proposals.length === 1) {
+        const p = result.proposals[0];
+        const caption = [p.title, p.artist, p.year].filter(Boolean).join(', ');
+        if (await confirm('Œuvre trouvée', `${caption}.\nCompléter les champs vides avec ces informations ?`, 'Compléter')) {
+          applyOnline(p);
+        }
+      } else {
+        setPanelChoices(result.proposals.slice(0, PAGE_SIZE));
+      }
+    } catch (error) {
+      setPanelMessage(errorMessage(error));
+    } finally {
+      setOnlineBusy(false);
+    }
+  }
+
+  function applyOnline(p: Proposal) {
+    setPanelChoices(null);
+    const plan = planCompletion({ artist: form.artist, year: form.year, hasImage: true }, p);
+    const filled: string[] = [];
+    if (plan.artist) filled.push('l’artiste');
+    if (plan.year) filled.push('l’année');
+    const location = !form.location.trim() && p.location ? p.location : '';
+    if (location) filled.push('le lieu de conservation');
+    setForm((f) => ({
+      ...f,
+      artist: f.artist.trim() ? f.artist : (plan.artist ?? f.artist),
+      year: f.year.trim() ? f.year : (plan.year ?? f.year),
+      location: f.location.trim() ? f.location : location || f.location,
+    }));
+    const lines = [filled.length > 0 ? `Complété : ${filled.join(', ')}.` : 'Rien à ajouter : les champs vides restent vides.'];
+    if (plan.differences.length > 0) {
+      lines.push(`Le cartel fait foi, il est conservé.\n${describeDifferences(plan.differences)}`);
+    }
+    setPanelMessage(lines.join('\n'));
+  }
+
+  // « Demander à l'IA » : seul le texte lu part (jamais la photo). Seules les valeurs
+  // réellement présentes dans ce texte sont gardées, et uniquement dans les champs vides.
+  async function handleAskAi() {
+    if (!cartelRead || askingAi) return;
+    if (offline) {
+      setPanelMessage('Vous êtes hors ligne. Vérifiez votre connexion.');
+      return;
+    }
+    if (!(await hasGeminiApiKey())) {
+      Alert.alert('Clé manquante', 'Ajoutez votre clé Gemini dans les paramètres.');
+      return;
+    }
+    setAskingAi(true);
+    setPanelMessage(null);
+    try {
+      const r = await splitCartelWithAi(cartelRead.text);
+      if (!r) {
+        Alert.alert('Clé manquante', 'Ajoutez votre clé Gemini dans les paramètres.');
+        return;
+      }
+      const filled: string[] = [];
+      const labels: Record<string, string> = {
+        title: 'le titre',
+        artist: 'l’artiste',
+        year: 'l’année',
+        technique: 'la technique',
+        description: 'la description',
+      };
+      for (const key of ['title', 'artist', 'year', 'technique', 'description'] as const) {
+        if (r[key] && !form[key].trim()) filled.push(labels[key]);
+      }
+      setForm((f) => ({
+        ...f,
+        title: f.title.trim() ? f.title : r.title,
+        artist: f.artist.trim() ? f.artist : r.artist,
+        year: f.year.trim() ? f.year : r.year,
+        technique: f.technique.trim() ? f.technique : r.technique,
+        description: f.description.trim() ? f.description : r.description,
+      }));
+      setPanelMessage(
+        filled.length > 0
+          ? `Trouvé dans le texte lu : ${filled.join(', ')}.`
+          : 'Rien de plus n’a été trouvé dans le texte lu.'
+      );
+    } catch (error) {
+      setPanelMessage(
+        isAiError(error) ? aiErrorMessage(error) : 'La demande à l’IA n’a pas abouti. Réessayez plus tard.'
+      );
+    } finally {
+      setAskingAi(false);
     }
   }
 
   // Un seul appel par appui, sans relance automatique. Rien ne part sans cet appui.
   // Aucun titre de l'IA n'est montré ni prérempli avant d'avoir été confirmé dans Wikidata
   // (ou sur le cartel) avec un score suffisant : sinon, « Aucune œuvre identifiée avec certitude ».
-  async function handleIdentify() {
-    if (!photoUri || identifying || offline) return;
+  // `forceAi` : « Lancer la recherche habituelle » après un cartel illisible.
+  async function handleIdentify(forceAi = false) {
+    if (!photoUri || identifying) return;
+    // Avec un cartel, on le lit d'abord sur le téléphone : sans IA, sans internet.
+    if (!forceAi && cartelUri && isLocalReadingAvailable()) {
+      if (await identifyFromCartel(cartelUri)) return;
+      if (offline) {
+        setMessage('La lecture du cartel n’a pas abouti. Vous êtes hors ligne : saisissez l’œuvre à la main.');
+        return;
+      }
+    }
+    if (offline) return;
+    setCartelUnreadable(false);
     if (!(await hasGeminiApiKey())) {
       Alert.alert('Clé manquante', 'Ajoutez votre clé Gemini dans les paramètres.');
       return;
@@ -539,6 +733,16 @@ export default function AddScreen() {
   }
 
   // ----- Affichage -----
+  // Champs encore vides de la fiche lue sur le cartel (le lieu n'est jamais sur le cartel lu).
+  const missingLabels = cartelRead
+    ? [
+        !form.title.trim() && 'le titre',
+        !form.artist.trim() && !cartelRead.artistUnknown && 'l’artiste',
+        !form.year.trim() && 'l’année',
+        !form.technique.trim() && 'la technique',
+        !form.location.trim() && 'le lieu de conservation',
+      ].filter((label): label is string => Boolean(label))
+    : [];
   const titles: Record<Phase, string> = {
     choice: 'Ajouter une œuvre',
     photo: 'Ma photo',
@@ -606,8 +810,15 @@ export default function AddScreen() {
               photoUri={photoUri}
               cartelUri={cartelUri}
               onTakeCartel={handleTakeCartel}
-              onRemoveCartel={() => setCartelUri(null)}
-              onIdentify={handleIdentify}
+              onRemoveCartel={() => {
+                setCartelUri(null);
+                setCartelUnreadable(false);
+              }}
+              onIdentify={() => handleIdentify()}
+              localReading={Boolean(cartelUri) && isLocalReadingAvailable()}
+              cartelUnreadable={cartelUnreadable}
+              onRetakeCartel={handleTakeCartel}
+              onUsualSearch={() => handleIdentify(true)}
               identifying={identifying}
               offline={offline}
               message={message}
@@ -660,6 +871,26 @@ export default function AddScreen() {
               descriptionState={descriptionState}
               onRegenerate={selected ? () => generateDescription(selected, true) : undefined}
               onClearDescription={handleClearDescription}
+              topExtra={
+                cartelRead ? (
+                  <CartelPanel
+                    missing={missingLabels}
+                    onCompleteOnline={handleCompleteOnline}
+                    completing={onlineBusy}
+                    offline={offline}
+                    onAskAi={
+                      !form.title.trim() || (!form.artist.trim() && !cartelRead.artistUnknown)
+                        ? handleAskAi
+                        : undefined
+                    }
+                    asking={askingAi}
+                    message={panelMessage}
+                    choices={panelChoices}
+                    onChoose={applyOnline}
+                    disabled={saving}
+                  />
+                ) : null
+              }
             />
           ) : null}
         </ScrollView>

@@ -22,6 +22,12 @@ type Props = {
   onManual: () => void;
   // Proposé quand l'identification n'a rien donné : garder la photo sans titre connu.
   onKeepUnknown?: () => void;
+  // Le cartel sera lu sur le téléphone (sans IA, sans internet, rien n'est envoyé).
+  localReading: boolean;
+  // Lecture du cartel sans aucun texte utile : « Cartel illisible » et trois choix.
+  cartelUnreadable: boolean;
+  onRetakeCartel: () => void;
+  onUsualSearch: () => void;
 };
 
 export function PhotoIdentify(props: Props) {
@@ -49,10 +55,26 @@ export function PhotoIdentify(props: Props) {
       </Rubric>
 
       <Rubric label="IDENTIFICATION">
-        {props.offline ? (
+        {props.offline && !props.localReading ? (
           <Notice>Vous êtes hors ligne. L’identification n’est pas disponible.</Notice>
         ) : null}
         {props.message ? <Notice>{props.message}</Notice> : null}
+        {props.cartelUnreadable ? (
+          <View style={styles.unreadable}>
+            <Notice>Cartel illisible. Aucun texte utile n’a été trouvé. Que voulez-vous faire ?</Notice>
+            <SecondaryButton
+              label="Reprendre la photo du cartel"
+              onPress={props.onRetakeCartel}
+              disabled={props.identifying}
+            />
+            <SecondaryButton
+              label="Lancer la recherche habituelle"
+              onPress={props.onUsualSearch}
+              disabled={props.identifying || props.offline}
+            />
+            <LinkButton label="Saisir à la main" onPress={props.onManual} disabled={props.identifying} />
+          </View>
+        ) : null}
         {props.onKeepUnknown ? (
           <View style={styles.keep}>
             <SecondaryButton
@@ -78,12 +100,13 @@ export function PhotoIdentify(props: Props) {
         <PrimaryButton
           label={props.identifying ? 'Identification…' : 'Identifier l’œuvre'}
           onPress={props.onIdentify}
-          disabled={props.offline}
+          disabled={props.offline && !props.localReading}
           loading={props.identifying}
         />
         <Text style={styles.help}>
-          La photo est réduite et ses informations de lieu sont retirées avant l’envoi.{' '}
-          {GOOGLE_FREE_TIER_NOTICE}
+          {props.localReading
+            ? 'Le cartel est lu sur votre téléphone : rien n’est envoyé sur Internet.'
+            : `La photo est réduite et ses informations de lieu sont retirées avant l’envoi. ${GOOGLE_FREE_TIER_NOTICE}`}
         </Text>
         <LinkButton
           label="Saisir l’œuvre à la main"
@@ -105,6 +128,10 @@ const styles = StyleSheet.create({
   },
   keep: {
     marginBottom: 16,
+  },
+  unreadable: {
+    marginBottom: 16,
+    gap: 12,
   },
   cartelRow: {
     flexDirection: 'row',
