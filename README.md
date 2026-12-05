@@ -11,6 +11,7 @@ Application Android de galerie photos créée avec **Expo** (React Native + Type
 - 🔎 **Recherche d'œuvre fiable** (écran d'ajout) :
   - « Rechercher par titre » (artiste et année facultatifs) : des propositions vérifiées viennent de **Wikidata** (images Wikimedia Commons, sans clé). Vous choisissez l'œuvre, vérifiez la fiche, et pouvez refuser (« Aucune ne convient », « Pas la bonne œuvre ») ou saisir à la main.
   - « Ma photo » (liens « Appareil photo » et « Galerie » du sommaire de l'ajout) : identification sur appui de « Identifier l'œuvre » seulement, cartel facultatif ; la photo est réduite et ses métadonnées (GPS) sont supprimées avant l'envoi. Votre photo reste l'image par défaut. Si rien n'est trouvé, l'app propose de la **conserver comme œuvre inconnue**.
+  - **Lecture du cartel sur le téléphone** : si vous photographiez l'œuvre **et** son cartel, « Identifier l'œuvre » lit le cartel directement sur le téléphone (ML Kit de Google, via `expo-text-extractor`), sans IA, sans Internet et sans Wikidata. La fiche s'ouvre préremplie (titre, artiste, année, technique, texte explicatif), avec « Vue le » à la date du jour et la mention « Lu sur le cartel, à vérifier ». Ce qui manque peut être complété sur appui (« Compléter en ligne », « Demander à l'IA » qui n'envoie que le texte lu). **Cette lecture ne fonctionne que dans l'APK, pas dans Expo Go** : dans Expo Go, l'app reprend le flux par IA. Le modèle de lecture est demandé à Android dès l'installation (plugin `plugins/with-mlkit-ocr-model.js`).
   - L'**IA Gemini** ne fait que préparer la recherche (pistes) et rédiger une description à partir des seuls faits trouvés (mention « À vérifier »). La clé est saisie dans les réglages, rangée dans le stockage sécurisé du téléphone et envoyée dans un en-tête. Pensez à mettre une limite de dépense basse sur la clé.
 - ✨ **Compléter avec l'IA** (écran Modifier) : retrouve une œuvre déjà enregistrée dans Wikidata et remplit seulement les champs vides (artiste, année, description « À vérifier », image Wikimedia si l'œuvre n'en a pas). Une différence avec ce que vous avez saisi est signalée, jamais remplacée sans votre accord. Rien n'est enregistré sans « Enregistrer ».
 - 🔐 Connexion / inscription protégée par mot de passe
@@ -30,7 +31,10 @@ Application Android de galerie photos créée avec **Expo** (React Native + Type
   - `login.tsx`, `register.tsx`, `settings.tsx` : authentification et réglages
 - `src/components/` : composants réutilisables (`home/` et `magazine/` pour l'accueil et les pages magazine, `gallery/` pour la Galerie vivante, `add/` pour les éléments communs du style magazine : ajout, modification, paramètres, connexion ; `Carousel.tsx` n'est plus utilisé depuis l'accueil magazine)
 - `src/services/` : position approximative et météo (Galerie vivante) ; `artworkSearch/` : recherche d'œuvres (Wikidata, vérification artiste/année)
+- `src/services/cartel/` : lecture du cartel sur le téléphone (`lecture.ts`, chargement protégé du module natif), découpage du texte en champs (`parse.ts`, fonctions pures), date du jour, « Demander à l'IA » vérifiée
+- `plugins/` : réglage de construction Android (téléchargement du modèle de lecture à l'installation)
 - `src/services/ai/` : point d'entrée unique de tous les appels à l'IA (fournisseur Gemini, classement des erreurs et messages)
+- `tests/cartel/` : tests du découpage des cartels (18 cartels types) et de la vérification de l'IA
 - `tests/ia/` : tests automatiques de la couche IA, avec des réponses de Google simulées (aucun appel réel)
 - `scripts/` : test rapide de la recherche d'œuvres, sans IA (`cas-recherche.json` + `test-recherche.ts`)
 - `tests/recherche/` : jeu de 42 cas sur le vrai service (IA + Wikidata), rapport et résultats
@@ -78,6 +82,14 @@ Vérifie, avec des réponses de Google simulées, que chaque erreur (clé invali
 
 ```bash
 npm run test:ia
+```
+
+## Tester la lecture des cartels
+
+Vérifie le découpage du texte lu en champs sur des cartels types (peinture en français et en anglais, sculpture, artiste inconnu, cartel bilingue, texte explicatif, sans année…) : un champ introuvable reste vide, rien n'est inventé. Aucun téléphone ni Internet nécessaire :
+
+```bash
+npm run test:cartel
 ```
 
 ## Tester l'accueil magazine
